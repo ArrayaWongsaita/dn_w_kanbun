@@ -11,6 +11,12 @@ import type { Response } from 'express';
 import { DomainError } from '../domain/domain-error.js';
 import { InvalidRequestError } from './invalid-request.error.js';
 
+const statusOf: Record<DomainError['kind'], HttpStatus> = {
+  'not-found': HttpStatus.NOT_FOUND,
+  conflict: HttpStatus.CONFLICT,
+  unauthorized: HttpStatus.UNAUTHORIZED,
+};
+
 type ErrorAnswer = { status: number; body: ApiErrorBody };
 
 @Catch()
@@ -46,8 +52,7 @@ function invalidRequest({ message, issues }: InvalidRequestError): ErrorAnswer {
 }
 
 function brokenRule({ kind, code, message }: DomainError): ErrorAnswer {
-  const status = kind === 'not-found' ? HttpStatus.NOT_FOUND : HttpStatus.CONFLICT;
-  return { status, body: { code, message } };
+  return { status: statusOf[kind], body: { code, message } };
 }
 
 function isClientError(error: unknown): error is HttpException {

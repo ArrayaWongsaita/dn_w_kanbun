@@ -1,11 +1,7 @@
 import { defineConfig } from 'vitest/config';
+import { testEnvironment } from './test/test-environment.js';
 
-const testDatabaseUrl =
-  process.env.TEST_DATABASE_URL ??
-  'postgresql://kanbun:kanbun@localhost:5433/kanbun_test';
-
-process.env.DATABASE_URL = testDatabaseUrl;
-process.env.DIRECT_URL = testDatabaseUrl;
+Object.assign(process.env, testEnvironment);
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -16,6 +12,6 @@ export default defineConfig({
     globalSetup: './test/global-setup.ts',
     // Every file shares one test database.
     fileParallelism: false,
-    env: { DATABASE_URL: testDatabaseUrl, DIRECT_URL: testDatabaseUrl },
+    env: testEnvironment,
   },
 });

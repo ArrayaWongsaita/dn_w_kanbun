@@ -1,20 +1,22 @@
 import type { INestApplication } from '@nestjs/common';
-import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { emptyDatabase } from './empty-database.js';
+import { signIn } from './sign-in.js';
 import { startApp } from './start-app.js';
 
 describe('boards', () => {
   const unknownId = '3f2b8a54-9d0e-4c1b-8a7f-0c9d1e2f3a4b';
   let app: INestApplication<App>;
+  let client: Awaited<ReturnType<typeof signIn>>;
 
   beforeAll(async () => {
     app = await startApp();
+    client = await signIn(app);
   });
   beforeEach(() => emptyDatabase(app));
   afterAll(() => app.close());
 
-  const http = () => request(app.getHttpServer());
+  const http = () => client;
 
   async function createBoard(...columns: string[]) {
     const board = (await http().post('/api/boards').send({ name: 'Work' }).expect(201)).body;

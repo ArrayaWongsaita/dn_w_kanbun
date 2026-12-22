@@ -1,16 +1,17 @@
 import type { INestApplication } from '@nestjs/common';
-import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { emptyDatabase } from './empty-database.js';
+import { signIn } from './sign-in.js';
 import { startApp } from './start-app.js';
 
 describe('cards', () => {
   let app: INestApplication<App>;
+  let client: Awaited<ReturnType<typeof signIn>>;
   let boardId: string;
   let todo: string;
   let done: string;
 
-  const http = () => request(app.getHttpServer());
+  const http = () => client;
 
   async function addColumn(name: string, cardLimit?: number): Promise<string> {
     const response = await http()
@@ -37,6 +38,7 @@ describe('cards', () => {
 
   beforeAll(async () => {
     app = await startApp();
+    client = await signIn(app);
   });
   beforeEach(async () => {
     await emptyDatabase(app);
