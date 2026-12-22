@@ -45,11 +45,12 @@ Browser -> kanbun-web  /api/*  --rewrite-->  kanbun-api  -->  Neon
    |---|---|---|
    | `DATABASE_URL` | pooled ของ branch หลัก | pooled ของ branch `preview` |
    | `DIRECT_URL` | direct ของ branch หลัก | direct ของ branch `preview` |
-   | `APP_PASSWORD` | รหัสผ่านเข้าเว็บ อย่างน้อย 16 ตัวอักษร | ใช้รหัสอื่น |
-   | `SESSION_SECRET` | ค่าสุ่ม อย่างน้อย 32 ตัวอักษร | ใช้ค่าสุ่มอื่น |
+   | `INVITE_CODE` | รหัสเชิญ อย่างน้อย 16 ตัวอักษร | ใช้รหัสอื่น |
 
-   สร้างค่าสุ่มด้วย `openssl rand -hex 32` ใช้ค่าสุ่มกับ `APP_PASSWORD` ด้วย เพราะเว็บเปิดสาธารณะ
-   และยังไม่จำกัดจำนวนครั้งที่ลองรหัส การเปลี่ยน `SESSION_SECRET` จะทำให้ทุกเครื่องต้อง login ใหม่
+   สร้างรหัสเชิญด้วย `openssl rand -hex 16` แล้วส่งให้เฉพาะคนที่อยากให้สมัคร เปลี่ยนรหัสได้โดยแก้ค่านี้
+   แล้ว Redeploy คนที่สมัครไปแล้วไม่ได้รับผลกระทบ
+
+   ถ้าเคยใส่ `APP_PASSWORD` กับ `SESSION_SECRET` ไว้ ลบได้หลัง deploy เวอร์ชันนี้สำเร็จ
 
 5. กด Deploy แล้วเปิด `https://<โดเมน API>/api/health` ต้องได้ `{"status":"ok"}`
 6. ไปที่ **Settings > Functions > Function Regions** เลือก **Singapore (`sin1`)** อย่างเดียว บันทึก แล้ว Redeploy
@@ -104,6 +105,20 @@ build -> migrate -> เปิด API เวอร์ชันใหม่
 - เพิ่มของใหม่ก่อน แล้วลบของเก่าใน deploy รอบถัดไป เพราะมีช่วงที่ API เวอร์ชันเก่าใช้ตารางใหม่
 - Rollback ใน Vercel ย้อนแค่โค้ด ไม่ย้อนฐานข้อมูล
 
+## 5. รีเซ็ตรหัสผ่านให้ผู้ใช้
+
+เว็บไม่มีปุ่มลืมรหัสผ่าน ให้รันจากเครื่องตัวเอง โดยใช้ connection string ของ production
+
+```bash
+read -rs DATABASE_URL && export DATABASE_URL
+pnpm --filter api reset-password <username>
+unset DATABASE_URL
+```
+
+บรรทัดแรกจะรอให้วาง connection string แล้วกด Enter ข้อความที่วางจะไม่แสดงและไม่ถูกเก็บใน history
+คำสั่งจะแสดงรหัสผ่านชั่วคราว และทำให้ทุกเครื่องของผู้ใช้คนนั้นต้อง login ใหม่ ถ้าไม่ตั้ง `DATABASE_URL`
+คำสั่งจะใช้ฐานข้อมูลในเครื่อง
+
 ## แก้ปัญหา
 
 | อาการ | ตรวจที่ |
@@ -112,6 +127,7 @@ build -> migrate -> เปิด API เวอร์ชันใหม่
 | Build API ล้มที่ `prisma migrate deploy` | `DIRECT_URL` ของ environment นั้น ต้องไม่ใช่แบบ `-pooler` |
 | `/api/health` ของ API ได้ 500 | `DATABASE_URL` แล้วดู Runtime Logs |
 | ทุกหน้าของ API ได้ 500 และ log ขึ้น `Invalid environment variables` | ตัวแปรที่ log ระบุชื่อไว้ แก้แล้ว Redeploy |
+| ขึ้น `Too many attempts` | ใส่รหัสผิดครบ 5 ครั้ง รอ 15 นาที หรือรีเซ็ตรหัสผ่านตามข้อ 5 |
 | API ผ่าน แต่ `/api/health` ของเว็บได้ 404 | `API_URL` ต้องไม่ลงท้ายด้วย `/api` |
 | `Cannot find module '@kanbun/contracts'` | ยังไม่ได้ Override Build Command หรือพิมพ์ผิด |
 

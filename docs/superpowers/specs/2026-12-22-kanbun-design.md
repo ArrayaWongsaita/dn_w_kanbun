@@ -143,6 +143,8 @@ A response that breaks its contract is logged and returned as 500 without detail
 
 ## Access
 
+Replaced by [the accounts design](2026-12-22-accounts-design.md). Version 1 worked like this:
+
 One password in `APP_PASSWORD`. Login sets a signed, `HttpOnly`, `Secure` (production),
 `SameSite=Lax` cookie lasting 30 days, signed with `SESSION_SECRET`. A global guard protects
 every route except login, including requests sent straight to the API domain. There is no login

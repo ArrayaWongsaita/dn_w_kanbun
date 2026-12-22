@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const password = "only-for-automated-tests";
+const inviteCode = "invited-by-automated-tests";
 const databaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgresql://kanbun:kanbun@localhost:5433/kanbun_test";
 
@@ -10,11 +11,12 @@ const apiPort = "3101";
 
 export default defineConfig({
   testDir: "./e2e",
-  // Every test works on its own board.
+  // Every test registers its own user. More than five at once would reach the invite code limit.
   fullyParallel: true,
+  workers: 4,
   use: { baseURL: webUrl, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
-  metadata: { password },
+  metadata: { password, inviteCode },
   webServer: [
     {
       command: "pnpm exec prisma migrate deploy && node dist/main.js",
@@ -24,8 +26,7 @@ export default defineConfig({
         PORT: apiPort,
         DATABASE_URL: databaseUrl,
         DIRECT_URL: databaseUrl,
-        APP_PASSWORD: password,
-        SESSION_SECRET: "a-secret-used-only-by-automated-tests",
+        INVITE_CODE: inviteCode,
       },
     },
     {

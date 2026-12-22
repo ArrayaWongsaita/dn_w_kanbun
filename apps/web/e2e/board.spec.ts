@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { newUsername, registerAs } from "./sign-in";
 
 const column = (page: Page, name: string) => page.getByRole("region", { name });
 const card = (page: Page, title: string) => page.getByRole("button", { name: title, exact: true });
@@ -19,20 +20,16 @@ async function addCard(page: Page, columnName: string, title: string) {
 const isSaved = (page: Page) => page.waitForResponse((response) => response.url().endsWith("/move"));
 
 test.beforeEach(async ({ page }, testInfo) => {
-  await page.goto("/");
-  await expect(page).toHaveURL("/login");
-  await page.getByLabel("Password").fill(testInfo.config.metadata.password);
-  await page.getByRole("button", { name: "Log in" }).click();
-
-  const boardName = `Work ${crypto.randomUUID()}`;
-  await page.getByLabel("New board").fill(boardName);
+  await page.goto("/login");
+  await registerAs(page, newUsername(), testInfo);
+  await page.getByLabel("New board").fill("Work");
   await page.getByRole("button", { name: "Create board" }).click();
-  await page.getByRole("link", { name: boardName }).click();
+  await page.getByRole("link", { name: "Work" }).click();
   await addColumn(page, "Todo");
   await addColumn(page, "Done");
 });
 
-test("logs in, creates a card and moves it", async ({ page }) => {
+test("creates a card and moves it with the keyboard", async ({ page }) => {
   await addCard(page, "Todo", "เขียนรายงาน");
 
   await card(page, "เขียนรายงาน").focus();
