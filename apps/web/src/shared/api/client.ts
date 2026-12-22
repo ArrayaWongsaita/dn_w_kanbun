@@ -42,8 +42,9 @@ export async function api<R extends RouteShape>(
 
   if (response.ok) return route.response.parse(await readJson(response)) as RouteResult<R>;
 
-  if (response.status === 401) goToLogin();
-  throw new ApiError(response.status, await readError(response));
+  const error = new ApiError(response.status, await readError(response));
+  if (error.code === "UNAUTHORIZED") goToLogin();
+  throw error;
 }
 
 function fillPath(path: string, params: RequestParts["params"] = {}): string {
@@ -70,7 +71,6 @@ async function readError(response: Response): Promise<ApiErrorBody> {
 }
 
 function goToLogin(): void {
-  if (location.pathname === "/login") return;
   // A full page load also drops every cached board.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   location.assign("/login");

@@ -10,24 +10,26 @@ import { LoginForm } from "./login-form";
 const replace = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
+const somchai = { id: "22222222-2222-4222-8222-222222222222", username: "somchai" };
+
 async function logInWith(password: string) {
+  await userEvent.type(screen.getByLabelText("Username"), "somchai");
   await userEvent.type(screen.getByLabelText("Password"), password);
   await userEvent.click(screen.getByRole("button", { name: "Log in" }));
 }
 
 describe("LoginForm", () => {
-  beforeEach(() => {
-    replace.mockReset();
-    window.history.replaceState(null, "", "/login");
-  });
+  beforeEach(() => replace.mockReset());
 
-  it("opens the boards after logging in", async () => {
-    fakeApi({ "POST /api/session": { status: 204 } });
-    renderWithQueries(<LoginForm />);
+  it("opens the boards without those of the previous person", async () => {
+    fakeApi({ "POST /api/session": { status: 201, body: somchai } });
+    const { client } = renderWithQueries(<LoginForm />);
+    client.setQueryData(["boards"], ["not mine"]);
 
     await logInWith("right");
 
     expect(replace).toHaveBeenCalledWith("/");
+    expect(client.getQueryData(["boards"])).toBeUndefined();
   });
 
   it("cannot be submitted before the page is interactive", () => {
@@ -45,14 +47,14 @@ describe("LoginForm", () => {
     fakeApi({
       "POST /api/session": {
         status: 401,
-        body: { code: "WRONG_PASSWORD", message: "The password is wrong" },
+        body: { code: "WRONG_CREDENTIALS", message: "The username or password is wrong" },
       },
     });
     renderWithQueries(<LoginForm />);
 
     await logInWith("wrong");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("The password is wrong");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The username or password is wrong");
     expect(replace).not.toHaveBeenCalled();
   });
 });

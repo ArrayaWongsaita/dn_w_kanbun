@@ -73,11 +73,11 @@ describe("api", () => {
     expect(assign).toHaveBeenCalledWith("/login");
   });
 
-  it("stays on login when the password is wrong", async () => {
-    const assign = visit("/login");
-    fakeApi({ "DELETE /api/note": { status: 401, body: { code: "WRONG_PASSWORD", message: "Wrong" } } });
+  it("stays on the page when the login details are wrong", async () => {
+    const assign = visit("/register");
+    fakeApi({ "DELETE /api/note": { status: 401, body: { code: "WRONG_CREDENTIALS", message: "Wrong" } } });
 
-    await expect(api(deleteNote, {})).rejects.toMatchObject({ code: "WRONG_PASSWORD" });
+    await expect(api(deleteNote, {})).rejects.toMatchObject({ code: "WRONG_CREDENTIALS" });
 
     expect(assign).not.toHaveBeenCalled();
   });
