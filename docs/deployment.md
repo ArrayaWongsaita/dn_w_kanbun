@@ -45,6 +45,11 @@ Browser -> kanbun-web  /api/*  --rewrite-->  kanbun-api  -->  Neon
    |---|---|---|
    | `DATABASE_URL` | pooled ของ branch หลัก | pooled ของ branch `preview` |
    | `DIRECT_URL` | direct ของ branch หลัก | direct ของ branch `preview` |
+   | `APP_PASSWORD` | รหัสผ่านเข้าเว็บ อย่างน้อย 16 ตัวอักษร | ใช้รหัสอื่น |
+   | `SESSION_SECRET` | ค่าสุ่ม อย่างน้อย 32 ตัวอักษร | ใช้ค่าสุ่มอื่น |
+
+   สร้างค่าสุ่มด้วย `openssl rand -hex 32` ใช้ค่าสุ่มกับ `APP_PASSWORD` ด้วย เพราะเว็บเปิดสาธารณะ
+   และยังไม่จำกัดจำนวนครั้งที่ลองรหัส การเปลี่ยน `SESSION_SECRET` จะทำให้ทุกเครื่องต้อง login ใหม่
 
 5. กด Deploy แล้วเปิด `https://<โดเมน API>/api/health` ต้องได้ `{"status":"ok"}`
 6. ไปที่ **Settings > Functions > Function Regions** เลือก **Singapore (`sin1`)** อย่างเดียว บันทึก แล้ว Redeploy
@@ -100,6 +105,7 @@ build -> migrate -> เปิด API เวอร์ชันใหม่
 | Build เว็บขึ้น `API_URL is required` | ยังไม่ได้ใส่ `API_URL` ใน environment นั้น |
 | Build API ล้มที่ `prisma migrate deploy` | `DIRECT_URL` ของ environment นั้น ต้องไม่ใช่แบบ `-pooler` |
 | `/api/health` ของ API ได้ 500 | `DATABASE_URL` แล้วดู Runtime Logs |
+| ทุกหน้าของ API ได้ 500 และ log ขึ้น `Invalid environment variables` | ตัวแปรที่ log ระบุชื่อไว้ แก้แล้ว Redeploy |
 | API ผ่าน แต่ `/api/health` ของเว็บได้ 404 | `API_URL` ต้องไม่ลงท้ายด้วย `/api` |
 | `Cannot find module '@kanbun/contracts'` | ยังไม่ได้ Override Build Command หรือพิมพ์ผิด |
 

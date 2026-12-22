@@ -1,5 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeApi } from "../../../test/fake-api";
 import { renderWithQueries } from "../../../test/render";
@@ -26,6 +28,17 @@ describe("LoginForm", () => {
     await logInWith("right");
 
     expect(replace).toHaveBeenCalledWith("/");
+  });
+
+  it("cannot be submitted before the page is interactive", () => {
+    const html = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <LoginForm />
+      </QueryClientProvider>,
+    );
+
+    // The browser would otherwise submit the form itself, with the password in the URL.
+    expect(html).toMatch(/<button[^>]* disabled=""/);
   });
 
   it("explains a wrong password", async () => {

@@ -23,11 +23,11 @@ export function CardList({ boardId, column }: { boardId: string; column: Column 
 
 type RackProps = { boardId: string; column: Column; cards: Card[] };
 
-function Rack({ boardId, column: { id, cardLimit }, cards }: RackProps) {
+function Rack({ boardId, column: { id, name, cardLimit }, cards }: RackProps) {
   const addCard = useAddCard(boardId, id);
   const { setNodeRef, isOver } = useDroppable({
     id,
-    data: { columnId: id, cardCount: cards.length },
+    data: { columnId: id, columnName: name, cardCount: cards.length },
   });
 
   return (

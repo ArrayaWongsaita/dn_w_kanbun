@@ -57,6 +57,13 @@
         "generate"
       ],
       "cache": false
+    },
+    "test:browser": {
+      "dependsOn": [
+        "^build",
+        "api#build"
+      ],
+      "cache": false
     }
   }
 }

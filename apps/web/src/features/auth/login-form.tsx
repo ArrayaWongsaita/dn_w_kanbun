@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/shared/api/client";
+import { useIsInteractive } from "@/shared/ui/use-is-interactive";
 
 export function LoginForm() {
   const router = useRouter();
+  const isInteractive = useIsInteractive();
   const logIn = useMutation({
     mutationFn: (password: string) => api(login, { body: { password } }),
     onSuccess: () => router.replace("/"),
@@ -41,7 +43,7 @@ export function LoginForm() {
           </p>
         )}
       </div>
-      <Button type="submit" size="lg" disabled={logIn.isPending}>
+      <Button type="submit" size="lg" disabled={!isInteractive || logIn.isPending}>
         {logIn.isPending ? "Logging in" : "Log in"}
       </Button>
     </form>

@@ -7,13 +7,15 @@ import {
 } from "@dnd-kit/core";
 import type { CardMove } from "./move-card-in-list";
 
-export type DragData = { card: Card } | { columnId: string; cardCount: number };
+export type DragData = { card: Card } | { columnId: string; columnName: string; cardCount: number };
 
 /** Prefers a card under the pointer to the column behind it. The keyboard has no pointer. */
 export const cardOrColumnUnderPointer: CollisionDetection = (args) => {
   const underPointer = pointerWithin(args);
   if (underPointer.length === 0) return closestCorners(args);
-  const cards = underPointer.filter(({ data }) => "card" in data.droppableContainer.data.current);
+  const cards = underPointer.filter(
+    ({ data }) => data?.droppableContainer.data.current?.card !== undefined,
+  );
   return cards.length > 0 ? cards : underPointer;
 };
 

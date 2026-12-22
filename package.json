@@ -12,7 +12,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
-    "check": "turbo run lint typecheck test test:e2e build"
+    "check": "turbo run lint typecheck test test:e2e build",
+    "test:browser": "turbo run test:browser"
   },
   "devDependencies": {
     "turbo": "^2.11.17"
