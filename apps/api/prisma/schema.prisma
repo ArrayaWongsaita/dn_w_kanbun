@@ -25,7 +25,20 @@ model Column {
   name      String
   cardLimit Int?
   position  Int
+  cards     Card[]
   board     Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
 
   @@index([boardId, position])
+}
+
+model Card {
+  id          String   @id @db.Uuid
+  columnId    String   @db.Uuid
+  title       String
+  description String
+  position    Int
+  createdAt   DateTime
+  column      Column   @relation(fields: [columnId], references: [id], onDelete: Cascade)
+
+  @@index([columnId, position])
 }

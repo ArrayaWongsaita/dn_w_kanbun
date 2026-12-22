@@ -38,6 +38,14 @@
                   "**/presentation/**"
                 ],
                 "message": "Dependencies point inwards: the domain imports only the domain."
+              },
+              {
+                "group": [
+                  "../../*/domain/**",
+                  "../../*/infrastructure/**",
+                  "../../*/presentation/**"
+                ],
+                "message": "Use only what another module exports."
               }
             ]
           }
@@ -71,6 +79,14 @@
                   "**/presentation/**"
                 ],
                 "message": "Dependencies point inwards: application imports only domain."
+              },
+              {
+                "group": [
+                  "../../*/domain/**",
+                  "../../*/infrastructure/**",
+                  "../../*/presentation/**"
+                ],
+                "message": "Use only what another module exports."
               }
             ]
           }
@@ -92,6 +108,14 @@
                   "**/presentation/**"
                 ],
                 "message": "Contracts belong to the presentation layer."
+              },
+              {
+                "group": [
+                  "../../*/domain/**",
+                  "../../*/infrastructure/**",
+                  "../../*/presentation/**"
+                ],
+                "message": "Use only what another module exports."
               }
             ]
           }
@@ -115,10 +139,27 @@
                   "**/shared/prisma/**"
                 ],
                 "message": "Presentation reaches data only through use cases."
+              },
+              {
+                "group": [
+                  "../../*/domain/**",
+                  "../../*/infrastructure/**",
+                  "../../*/presentation/**"
+                ],
+                "message": "Use only what another module exports."
               }
             ]
           }
         ]
+      }
+    },
+    {
+      "files": [
+        "src/modules/**/*.spec.ts",
+        "src/modules/*/testing/**"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
       }
     }
   ]
