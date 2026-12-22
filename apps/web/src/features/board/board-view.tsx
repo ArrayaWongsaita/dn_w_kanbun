@@ -1,0 +1,63 @@
+"use client";
+
+import type { Column } from "@kanbun/contracts";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { AddForm } from "@/shared/ui/add-form";
+import { LoadFailure } from "@/shared/ui/load-failure";
+import { ColumnHeader } from "./column-header";
+import { useAddColumn, useBoard } from "./use-board";
+
+type BoardViewProps = { boardId: string; renderCards: (column: Column) => ReactNode };
+
+export function BoardView({ boardId, renderCards }: BoardViewProps) {
+  const board = useBoard(boardId);
+  const addColumn = useAddColumn(boardId);
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <nav className="px-6 pt-5">
+        <Link href="/" className="rounded-sm text-sm underline-offset-4 hover:underline">
+          All boards
+        </Link>
+      </nav>
+      {board.isPending && <p className="p-6 text-muted-foreground">Loading board</p>}
+      {board.isError && (
+        <div className="p-6">
+          <LoadFailure message={board.error.message} onRetry={() => board.refetch()} />
+        </div>
+      )}
+      {board.isSuccess && (
+        <main className="flex min-h-0 flex-1 flex-col">
+          <h1 className="px-6 pt-1 pb-5 text-3xl font-semibold tracking-tight wrap-anywhere">
+            {board.data.name}
+          </h1>
+          <div className="flex flex-1 items-start gap-4 overflow-x-auto px-6 pb-8">
+            {board.data.columns.map((column, index) => (
+              <section
+                key={column.id}
+                aria-labelledby={`column-${column.id}`}
+                className="grid w-72 shrink-0 gap-3 rounded-lg bg-rack p-3"
+              >
+                <ColumnHeader
+                  boardId={boardId}
+                  column={column}
+                  isLast={index === board.data.columns.length - 1}
+                />
+                {renderCards(column)}
+              </section>
+            ))}
+            <AddForm
+              label="New column"
+              action="Add column"
+              maxLength={100}
+              isPending={addColumn.isPending}
+              onAdd={addColumn.mutateAsync}
+              className="w-72 shrink-0 pt-3"
+            />
+          </div>
+        </main>
+      )}
+    </div>
+  );
+}
