@@ -11,3 +11,21 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model Board {
+  id        String   @id @db.Uuid
+  name      String
+  createdAt DateTime
+  columns   Column[]
+}
+
+model Column {
+  id        String @id @db.Uuid
+  boardId   String @db.Uuid
+  name      String
+  cardLimit Int?
+  position  Int
+  board     Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@index([boardId, position])
+}
