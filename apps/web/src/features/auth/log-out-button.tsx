@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/shared/api/client";
+import { announceSessionChange } from "@/shared/api/other-tabs";
 
 export function LogOutButton() {
   const router = useRouter();
@@ -13,6 +14,7 @@ export function LogOutButton() {
   const logOut = useMutation({
     mutationFn: () => api(logout, {}),
     onSuccess: () => {
+      announceSessionChange();
       queries.clear();
       router.replace("/login");
     },

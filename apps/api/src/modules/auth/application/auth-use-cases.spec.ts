@@ -10,6 +10,7 @@ import {
   InMemoryAttemptRepository,
   InMemorySessionRepository,
   InMemoryUserRepository,
+  NoAccountLock,
   PlainPasswordHasher,
 } from '../testing/in-memory-auth.js';
 import { LogIn } from './log-in.js';
@@ -28,17 +29,19 @@ describe('auth use cases', () => {
   let register: Register;
   let logIn: LogIn;
   let resetPassword: ResetPassword;
+  let hasher: PlainPasswordHasher;
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const users = new InMemoryUserRepository();
     const attempts = new InMemoryAttemptRepository();
-    const hasher = new PlainPasswordHasher();
+    const account = new NoAccountLock();
+    hasher = new PlainPasswordHasher();
     sessions = new InMemorySessionRepository(users);
     keeper = new SessionKeeper(sessions);
     register = new Register({ inviteCode }, users, attempts, hasher, keeper);
-    logIn = new LogIn(users, attempts, hasher, keeper);
-    resetPassword = new ResetPassword(users, sessions, attempts, hasher);
+    logIn = new LogIn(users, attempts, hasher, keeper, account);
+    resetPassword = new ResetPassword(users, sessions, attempts, hasher, account);
   });
   afterEach(() => vi.useRealTimers());
 
@@ -136,6 +139,19 @@ describe('auth use cases', () => {
     expect(await keeper.userOf(token)).toBeNull();
     await expect(enter()).rejects.toThrow(WrongCredentialsError);
     await expect(enter(temporary)).resolves.toBeDefined();
+  });
+
+  it('refuses a login whose password is reset while it is being checked', async () => {
+    await join();
+    const matches = hasher.matches.bind(hasher);
+    vi.spyOn(hasher, 'matches').mockImplementationOnce(async (given, hash) => {
+      const isRight = await matches(given, hash);
+      await resetPassword.execute({ username: 'somchai' });
+      return isRight;
+    });
+
+    await expect(enter()).rejects.toThrow(WrongCredentialsError);
+    expect(sessions.sessions.size).toBe(0);
   });
 
   it('cannot reset the password of an unknown user', async () => {

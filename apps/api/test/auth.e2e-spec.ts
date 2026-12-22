@@ -1,6 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { ResetPassword } from '../src/modules/auth/application/reset-password.js';
+import { SessionRepository } from '../src/modules/auth/domain/session.repository.js';
 import { PrismaService } from '../src/shared/prisma/prisma.service.js';
 import { emptyDatabase } from './empty-database.js';
 import { startApp } from './start-app.js';
@@ -125,6 +127,44 @@ describe('accounts', () => {
 
     expect(response.get('Set-Cookie')![0]).toMatch(/^kanbun_session=;.*Expires=Thu, 01 Jan 1970/);
     await readBoardsWith(cookie).expect(401);
+  });
+
+  it('refuses a login sent by a plain form on another site', async () => {
+    await register();
+
+    const response = await http()
+      .post('/api/session')
+      .type('form')
+      .send({ username: 'somchai', password: testPassword });
+
+    expect(response.status).toBe(415);
+    expect(response.get('Set-Cookie')).toBeUndefined();
+  });
+
+  it('ends the session it replaces', async () => {
+    const first = cookieFrom(await register());
+
+    const second = cookieFrom(await logIn().set('Cookie', first));
+    await readBoardsWith(first).expect(401);
+
+    const third = cookieFrom(await register({ username: 'malee' }).set('Cookie', second));
+    await readBoardsWith(second).expect(401);
+    await readBoardsWith(third).expect(200);
+  });
+
+  it('resets a password completely or not at all', async () => {
+    const cookie = cookieFrom(await register());
+    const failure = vi
+      .spyOn(app.get(SessionRepository), 'deleteAll')
+      .mockRejectedValueOnce(new Error('connection lost'));
+
+    await expect(app.get(ResetPassword).execute({ username: 'somchai' })).rejects.toThrow();
+    await logIn().expect(201);
+    failure.mockRestore();
+
+    await app.get(ResetPassword).execute({ username: 'somchai' });
+    await readBoardsWith(cookie).expect(401);
+    await logIn().expect(401);
   });
 
   it('logs out without a session', async () => {

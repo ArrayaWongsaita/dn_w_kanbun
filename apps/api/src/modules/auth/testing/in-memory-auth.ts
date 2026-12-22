@@ -1,3 +1,4 @@
+import { AccountLock } from '../domain/account-lock.js';
 import { AttemptRepository } from '../domain/attempt.repository.js';
 import { Attempts, type AttemptsState } from '../domain/attempts.js';
 import { UsernameTakenError } from '../domain/auth.errors.js';
@@ -77,6 +78,12 @@ export class InMemoryAttemptRepository extends AttemptRepository {
 
   async clear(key: string) {
     this.states.delete(key);
+  }
+}
+
+export class NoAccountLock extends AccountLock {
+  hold<T>(_userId: string, change: () => Promise<T>) {
+    return change();
   }
 }
 

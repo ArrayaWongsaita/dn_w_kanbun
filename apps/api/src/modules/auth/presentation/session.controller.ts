@@ -20,9 +20,11 @@ export class SessionController {
   @Endpoint(login)
   async open(
     { body }: RouteInput<typeof login>,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
     const { user, token } = await this.logIn.execute(body);
+    await this.sessions.close(this.cookie.readFrom(request));
     this.cookie.give(response, token);
     return user;
   }

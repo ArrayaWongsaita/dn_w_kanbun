@@ -42,3 +42,18 @@ test("logs in again and refuses a wrong password", async ({ page }, testInfo) =>
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByText(username)).toBeVisible();
 });
+
+test("updates my other tabs when I log out", async ({ page, context }, testInfo) => {
+  await registerAs(page, newUsername(), testInfo);
+  await page.getByLabel("New board").fill("Private plans");
+  await page.getByRole("button", { name: "Create board" }).click();
+  await page.getByRole("link", { name: "Private plans" }).click();
+  await expect(page.getByLabel("New column")).toBeVisible();
+  const otherTab = await context.newPage();
+  await otherTab.goto("/");
+
+  await otherTab.getByRole("button", { name: "Log out" }).click();
+
+  await expect(page).toHaveURL("/login");
+  await expect(page.getByText("Private plans")).toHaveCount(0);
+});
