@@ -15,6 +15,7 @@ const statusOf: Record<DomainError['kind'], HttpStatus> = {
   'not-found': HttpStatus.NOT_FOUND,
   conflict: HttpStatus.CONFLICT,
   unauthorized: HttpStatus.UNAUTHORIZED,
+  'too-many-attempts': HttpStatus.TOO_MANY_REQUESTS,
 };
 
 type ErrorAnswer = { status: number; body: ApiErrorBody };
