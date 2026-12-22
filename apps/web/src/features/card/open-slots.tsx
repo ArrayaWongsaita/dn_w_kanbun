@@ -6,7 +6,7 @@ export function OpenSlots({ count }: { count: number }) {
     <li
       key={slot}
       aria-hidden
-      className="h-14 rounded-sm border border-dashed border-muted-foreground/40"
+      className="h-14 rounded-lg border-2 border-dashed border-candy-deep"
     />
   ));
 }

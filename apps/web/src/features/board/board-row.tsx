@@ -13,19 +13,21 @@ export function BoardRow({ board: { id, name } }: { board: BoardSummary }) {
   const close = () => setOpenDialog(null);
 
   return (
-    <li className="flex items-center gap-2 rounded-md bg-card pr-2 shadow-xs">
+    <li className="candy flex items-start gap-1 rounded-2xl bg-candy pr-2 shadow-[0_4px_0_var(--candy-deep)] transition-transform hover:-translate-y-0.5 motion-reduce:transition-none">
       <Link
         href={`/boards/${id}`}
-        className="min-w-0 flex-1 rounded-md px-4 py-3 text-lg font-medium wrap-anywhere hover:underline"
+        className="min-h-24 min-w-0 flex-1 rounded-2xl px-5 py-4 font-heading text-xl wrap-anywhere hover:underline"
       >
         {name}
       </Link>
-      <OptionsMenu of={name}>
+      <div className="pt-3">
+        <OptionsMenu of={name}>
         <DropdownMenuItem onSelect={() => setOpenDialog("rename")}>Rename</DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onSelect={() => setOpenDialog("delete")}>
           Delete
         </DropdownMenuItem>
       </OptionsMenu>
+      </div>
       {openDialog === "rename" && <RenameBoardDialog boardId={id} name={name} onClose={close} />}
       <ConfirmDelete
         what="board"

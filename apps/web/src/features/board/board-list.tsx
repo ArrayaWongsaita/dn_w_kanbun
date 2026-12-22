@@ -2,6 +2,7 @@
 
 import { AddForm } from "@/shared/ui/add-form";
 import { LoadFailure, StaleNotice } from "@/shared/ui/load-failure";
+import { Face } from "@/shared/ui/face";
 import { BoardRow } from "./board-row";
 import { useBoards, useCreateBoard } from "./use-boards";
 
@@ -18,9 +19,12 @@ export function BoardList() {
     <div className="grid gap-6">
       {boards.isError && <StaleNotice />}
       {boards.data.length === 0 ? (
-        <p>Name it below to create your first board.</p>
+        <p className="flex items-center gap-3">
+          <Face mood="asleep" className="size-14" />
+          Name it below to create your first board.
+        </p>
       ) : (
-        <ul className="grid gap-2">
+        <ul className="grid gap-4 sm:grid-cols-2">
           {boards.data.map((board) => (
             <BoardRow key={board.id} board={board} />
           ))}

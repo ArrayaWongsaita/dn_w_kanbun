@@ -59,7 +59,7 @@ export function CardDragArea({ boardId, children }: { boardId: string; children:
         {dragged && (
           // dnd-kit measures this wrapper. Tilting it would throw off the arrow keys.
           <div>
-            <CardFace card={dragged} className="rotate-2 shadow-lg" />
+            <CardFace card={dragged} className="rotate-3 shadow-xl" />
           </div>
         )}
       </DragOverlay>

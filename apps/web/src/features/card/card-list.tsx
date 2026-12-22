@@ -5,6 +5,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { cn } from "@/lib/utils";
 import { AddForm } from "@/shared/ui/add-form";
+import { Face } from "@/shared/ui/face";
 import { isGone, LoadFailure } from "@/shared/ui/load-failure";
 import { CardItem } from "./card-item";
 import { cardsIn } from "./move-card-in-list";
@@ -36,7 +37,7 @@ function Rack({ boardId, column: { id, name, cardLimit }, cards }: RackProps) {
       <SortableContext items={cards} strategy={verticalListSortingStrategy}>
         <ul
           ref={setNodeRef}
-          className={cn("grid min-h-14 content-start gap-2 rounded-sm", isOver && "bg-primary/10")}
+          className={cn("grid min-h-14 content-start gap-2.5 rounded-lg", isOver && "bg-card/50")}
         >
           {cards.map((card) => (
             <CardItem key={card.id} boardId={boardId} card={card} />
@@ -58,9 +59,12 @@ function Rack({ boardId, column: { id, name, cardLimit }, cards }: RackProps) {
 function CardCount({ count, limit }: { count: number; limit: number | null }) {
   const isFull = limit !== null && count >= limit;
   return (
-    <p className={cn("justify-self-start text-sm tabular-nums", isFull && "rounded-sm bg-signal px-1.5")}>
-      {limit === null ? `${count} ${count === 1 ? "card" : "cards"}` : `${count}/${limit}`}
-      {isFull && " Full"}
-    </p>
+    <div className="flex items-center gap-2">
+      <Face mood={isFull ? "full" : count === 0 ? "asleep" : "happy"} />
+      <p className={cn("text-sm font-medium tabular-nums", isFull && "rounded-full bg-signal px-2.5 py-0.5")}>
+        {limit === null ? `${count} ${count === 1 ? "card" : "cards"}` : `${count}/${limit}`}
+        {isFull && " Full"}
+      </p>
+    </div>
   );
 }

@@ -40,9 +40,8 @@ export function AddForm({ label, action, maxLength, isPending, onAdd, className 
         maxLength={maxLength}
         placeholder={label}
         onChange={(event) => setText(event.target.value)}
-        className="bg-card"
       />
-      <Button type="submit" disabled={isPending}>
+      <Button type="submit" variant="candy" disabled={isPending}>
         {action}
       </Button>
     </form>

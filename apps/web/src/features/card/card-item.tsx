@@ -29,7 +29,7 @@ export function CardItem({ boardId, card }: { boardId: string; card: Card }) {
         onKeyDown={openOrPickUp}
         onClick={() => setIsOpen(true)}
         className={cn(
-          "cursor-grab rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring",
+          "cursor-grab rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring",
           isDragging && "opacity-40",
         )}
       >

@@ -17,7 +17,7 @@ export function ColumnHeader({ boardId, column, isLast }: ColumnHeaderProps) {
 
   return (
     <header className="flex items-start gap-2">
-      <h2 id={`column-${id}`} className="min-w-0 flex-1 text-lg leading-7 font-semibold wrap-anywhere">
+      <h2 id={`column-${id}`} className="min-w-0 flex-1 pl-1 font-heading text-xl leading-7 wrap-anywhere">
         {name}
       </h2>
       <OptionsMenu of={name}>

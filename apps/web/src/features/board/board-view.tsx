@@ -34,7 +34,7 @@ export function BoardView({ boardId, renderCards }: BoardViewProps) {
       )}
       {shown && (
         <main className="flex min-h-0 flex-1 flex-col">
-          <h1 className="px-6 pt-1 pb-5 text-3xl font-semibold tracking-tight wrap-anywhere">
+          <h1 className="px-6 pt-2 pb-5 font-heading text-4xl leading-normal wrap-anywhere">
             {shown.name}
           </h1>
           <div className="flex flex-1 items-start gap-4 overflow-x-auto px-6 pb-8">
@@ -42,7 +42,7 @@ export function BoardView({ boardId, renderCards }: BoardViewProps) {
               <section
                 key={column.id}
                 aria-labelledby={`column-${column.id}`}
-                className="grid w-72 shrink-0 gap-3 rounded-lg bg-rack p-3"
+                className="candy grid w-72 shrink-0 gap-3 rounded-3xl bg-candy p-3.5"
               >
                 <ColumnHeader
                   boardId={boardId}
