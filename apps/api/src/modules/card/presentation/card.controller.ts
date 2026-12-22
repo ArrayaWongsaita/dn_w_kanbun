@@ -8,6 +8,7 @@ import {
   type RouteInput,
 } from '@kanbun/contracts';
 import { Controller, UseInterceptors } from '@nestjs/common';
+import { CurrentUser, type SignedInUser } from '../../../shared/http/current-user.decorator.js';
 import { Endpoint } from '../../../shared/http/endpoint.decorator.js';
 import { OneChangeAtATime } from '../../../shared/http/one-change-at-a-time.interceptor.js';
 import { CreateCard } from '../application/create-card.js';
@@ -29,29 +30,29 @@ export class CardController {
   ) {}
 
   @Endpoint(listCards)
-  async list({ params }: RouteInput<typeof listCards>) {
-    const cards = await this.listCards.execute(params);
+  async list({ params }: RouteInput<typeof listCards>, @CurrentUser() user: SignedInUser) {
+    const cards = await this.listCards.execute({ ...params, ownerId: user.id });
     return cards.map(toCardResponse);
   }
 
   @Endpoint(createCard)
-  async create({ params, body }: RouteInput<typeof createCard>) {
-    return toCardResponse(await this.createCard.execute({ ...params, ...body }));
+  async create({ params, body }: RouteInput<typeof createCard>, @CurrentUser() user: SignedInUser) {
+    return toCardResponse(await this.createCard.execute({ ...params, ...body, ownerId: user.id }));
   }
 
   @Endpoint(updateCard)
-  async update({ params, body }: RouteInput<typeof updateCard>) {
-    return toCardResponse(await this.updateCard.execute({ ...params, ...body }));
+  async update({ params, body }: RouteInput<typeof updateCard>, @CurrentUser() user: SignedInUser) {
+    return toCardResponse(await this.updateCard.execute({ ...params, ...body, ownerId: user.id }));
   }
 
   @Endpoint(deleteCard)
-  async delete({ params }: RouteInput<typeof deleteCard>) {
-    await this.deleteCard.execute(params);
+  async delete({ params }: RouteInput<typeof deleteCard>, @CurrentUser() user: SignedInUser) {
+    await this.deleteCard.execute({ ...params, ownerId: user.id });
   }
 
   @Endpoint(moveCard)
-  async move({ params, body }: RouteInput<typeof moveCard>) {
-    return toCardResponse(await this.moveCard.execute({ ...params, ...body }));
+  async move({ params, body }: RouteInput<typeof moveCard>, @CurrentUser() user: SignedInUser) {
+    return toCardResponse(await this.moveCard.execute({ ...params, ...body, ownerId: user.id }));
   }
 }
 

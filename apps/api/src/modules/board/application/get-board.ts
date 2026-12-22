@@ -6,7 +6,7 @@ import { BoardRepository } from '../domain/board.repository.js';
 export class GetBoard {
   constructor(private readonly boards: BoardRepository) {}
 
-  async execute({ boardId }: { boardId: string }): Promise<Board> {
-    return this.boards.getById(boardId);
+  async execute({ ownerId, boardId }: { ownerId: string; boardId: string }): Promise<Board> {
+    return this.boards.getById(boardId, ownerId);
   }
 }

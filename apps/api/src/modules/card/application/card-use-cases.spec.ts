@@ -15,10 +15,12 @@ import { ListCards } from './list-cards.js';
 import { MoveCard } from './move-card.js';
 import { UpdateCard } from './update-card.js';
 
+const ownerId = 'somchai';
+
 describe('card use cases', () => {
   const boards = new InMemoryBoardRepository();
   const cards = new InMemoryCardRepository(async (boardId) =>
-    (await boards.getById(boardId)).columns.map(({ id }) => id),
+    (await boards.getById(boardId, ownerId)).columns.map(({ id }) => id),
   );
   const boardColumns = new BoardColumns(boards);
   const columns = new ColumnCardsLoader(boardColumns, cards);
@@ -30,14 +32,15 @@ describe('card use cases', () => {
   let done: string;
 
   beforeEach(async () => {
-    const board = Board.create('Work');
+    const board = Board.create('Work', ownerId);
     todo = board.addColumn('Todo').id;
     done = board.addColumn('Done', 1).id;
     boardId = board.id;
     await boards.save(board);
   });
 
-  const write = (title: string, columnId = todo) => createCard.execute({ columnId, title });
+  const write = (title: string, columnId = todo) =>
+    createCard.execute({ ownerId, columnId, title });
   const titlesIn = async (columnId: string) =>
     (await cards.listByColumn(columnId)).map(({ title }) => title);
 
@@ -52,7 +55,7 @@ describe('card use cases', () => {
     await write('A');
     await write('B', done);
 
-    const listed = await new ListCards(boardColumns, cards).execute({ boardId });
+    const listed = await new ListCards(boardColumns, cards).execute({ ownerId, boardId });
 
     expect(listed.map(({ title }) => title)).toEqual(['A', 'B']);
   });
@@ -60,7 +63,7 @@ describe('card use cases', () => {
   it('edits a card', async () => {
     const { id } = await write('A');
 
-    await new UpdateCard(columns, cards).execute({ cardId: id, description: 'Details' });
+    await new UpdateCard(columns, cards).execute({ ownerId, cardId: id, description: 'Details' });
 
     expect(await cards.findById(id)).toMatchObject({ title: 'A', description: 'Details' });
   });
@@ -69,7 +72,7 @@ describe('card use cases', () => {
     const first = await write('A');
     const second = await write('B');
 
-    await new DeleteCard(columns, cards).execute({ cardId: first.id });
+    await new DeleteCard(columns, cards).execute({ ownerId, cardId: first.id });
 
     expect(await cards.findById(first.id)).toBeNull();
     expect((await cards.findById(second.id))?.position).toBe(0);
@@ -79,7 +82,12 @@ describe('card use cases', () => {
     const first = await write('A');
     await write('B');
 
-    const moved = await moveCard.execute({ cardId: first.id, columnId: done, position: 0 });
+    const moved = await moveCard.execute({
+      ownerId,
+      cardId: first.id,
+      columnId: done,
+      position: 0,
+    });
 
     expect(moved).toMatchObject({ columnId: done, position: 0 });
     expect(await titlesIn(todo)).toEqual(['B']);
@@ -90,19 +98,19 @@ describe('card use cases', () => {
     const first = await write('A');
     await write('B');
 
-    await moveCard.execute({ cardId: first.id, columnId: todo, position: 1 });
+    await moveCard.execute({ ownerId, cardId: first.id, columnId: todo, position: 1 });
 
     expect(await titlesIn(todo)).toEqual(['B', 'A']);
   });
 
   it('refuses to move a card to another board', async () => {
     const { id } = await write('A');
-    const other = Board.create('Home');
+    const other = Board.create('Home', ownerId);
     const elsewhere = other.addColumn('Todo').id;
     await boards.save(other);
 
     await expect(
-      moveCard.execute({ cardId: id, columnId: elsewhere, position: 0 }),
+      moveCard.execute({ ownerId, cardId: id, columnId: elsewhere, position: 0 }),
     ).rejects.toThrow(CardBelongsToAnotherBoardError);
   });
 
@@ -111,7 +119,7 @@ describe('card use cases', () => {
     const { id } = await write('A');
 
     await expect(
-      moveCard.execute({ cardId: id, columnId: done, position: 0 }),
+      moveCard.execute({ ownerId, cardId: id, columnId: done, position: 0 }),
     ).rejects.toThrow(ColumnIsFullError);
     expect(await titlesIn(todo)).toEqual(['A']);
     expect(await titlesIn(done)).toEqual(['Finished']);
@@ -121,10 +129,20 @@ describe('card use cases', () => {
     const { id } = await write('A');
 
     await expect(write('B', 'nope')).rejects.toThrow(ColumnNotFoundError);
-    await expect(new ListCards(boardColumns, cards).execute({ boardId: 'nope' })).rejects.toThrow(BoardNotFoundError);
-    await expect(new UpdateCard(columns, cards).execute({ cardId: 'nope' })).rejects.toThrow(CardNotFoundError);
-    await expect(new DeleteCard(columns, cards).execute({ cardId: 'nope' })).rejects.toThrow(CardNotFoundError);
-    await expect(moveCard.execute({ cardId: 'nope', columnId: todo, position: 0 })).rejects.toThrow(CardNotFoundError);
-    await expect(moveCard.execute({ cardId: id, columnId: 'nope', position: 0 })).rejects.toThrow(ColumnNotFoundError);
+    await expect(
+      new ListCards(boardColumns, cards).execute({ ownerId, boardId: 'nope' }),
+    ).rejects.toThrow(BoardNotFoundError);
+    await expect(
+      new UpdateCard(columns, cards).execute({ ownerId, cardId: 'nope' }),
+    ).rejects.toThrow(CardNotFoundError);
+    await expect(
+      new DeleteCard(columns, cards).execute({ ownerId, cardId: 'nope' }),
+    ).rejects.toThrow(CardNotFoundError);
+    await expect(
+      moveCard.execute({ ownerId, cardId: 'nope', columnId: todo, position: 0 }),
+    ).rejects.toThrow(CardNotFoundError);
+    await expect(
+      moveCard.execute({ ownerId, cardId: id, columnId: 'nope', position: 0 }),
+    ).rejects.toThrow(ColumnNotFoundError);
   });
 });

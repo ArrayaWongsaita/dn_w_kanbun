@@ -3,7 +3,7 @@ import { Card } from '../domain/card.js';
 import { CardRepository } from '../domain/card.repository.js';
 import { ColumnCardsLoader } from './column-cards-loader.js';
 
-type CreateCardInput = { columnId: string; title: string; description?: string };
+type CreateCardInput = { ownerId: string; columnId: string; title: string; description?: string };
 
 @Injectable()
 export class CreateCard {
@@ -12,8 +12,8 @@ export class CreateCard {
     private readonly cards: CardRepository,
   ) {}
 
-  async execute({ columnId, title, description }: CreateCardInput): Promise<Card> {
-    const column = await this.columns.load(columnId);
+  async execute({ ownerId, columnId, title, description }: CreateCardInput): Promise<Card> {
+    const column = await this.columns.load(columnId, ownerId);
     const card = Card.write({ title, description });
 
     column.add(card);

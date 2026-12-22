@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { CardLimit } from '../domain/board.js';
+import type { Board, CardLimit } from '../domain/board.js';
 import { BoardRepository } from '../domain/board.repository.js';
 
 export type BoardColumn = { id: string; boardId: string; cardLimit: CardLimit };
@@ -9,13 +9,21 @@ export type BoardColumn = { id: string; boardId: string; cardLimit: CardLimit };
 export class BoardColumns {
   constructor(private readonly boards: BoardRepository) {}
 
-  async getById(columnId: string): Promise<BoardColumn> {
-    const board = await this.boards.getByColumnId(columnId);
-    const { id, cardLimit } = board.getColumn(columnId);
-    return { id, boardId: board.id, cardLimit };
+  async getById(columnId: string, ownerId: string): Promise<BoardColumn> {
+    return describe(columnId, await this.boards.getByColumnId(columnId, ownerId));
   }
 
-  async ensureBoardExists(boardId: string): Promise<void> {
-    await this.boards.getById(boardId);
+  async findById(columnId: string, ownerId: string): Promise<BoardColumn | null> {
+    const board = await this.boards.findByColumnId(columnId, ownerId);
+    return board && describe(columnId, board);
   }
+
+  async ensureBoardExists(boardId: string, ownerId: string): Promise<void> {
+    await this.boards.getById(boardId, ownerId);
+  }
+}
+
+function describe(columnId: string, board: Board): BoardColumn {
+  const { id, cardLimit } = board.getColumn(columnId);
+  return { id, boardId: board.id, cardLimit };
 }

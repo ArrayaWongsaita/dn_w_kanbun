@@ -9,8 +9,8 @@ export class DeleteCard {
     private readonly cards: CardRepository,
   ) {}
 
-  async execute({ cardId }: { cardId: string }): Promise<void> {
-    const column = await this.columns.loadHolding(cardId);
+  async execute({ ownerId, cardId }: { ownerId: string; cardId: string }): Promise<void> {
+    const column = await this.columns.loadHolding(cardId, ownerId);
     column.take(cardId);
     await this.cards.delete(cardId, column);
   }

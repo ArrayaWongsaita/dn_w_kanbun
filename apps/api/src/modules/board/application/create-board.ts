@@ -6,8 +6,8 @@ import { BoardRepository } from '../domain/board.repository.js';
 export class CreateBoard {
   constructor(private readonly boards: BoardRepository) {}
 
-  async execute({ name }: { name: string }): Promise<Board> {
-    const board = Board.create(name);
+  async execute({ ownerId, name }: { ownerId: string; name: string }): Promise<Board> {
+    const board = Board.create(name, ownerId);
     await this.boards.save(board);
     return board;
   }

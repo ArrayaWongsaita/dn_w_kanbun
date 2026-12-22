@@ -11,29 +11,33 @@ export class PrismaBoardRepository extends BoardRepository {
     super();
   }
 
-  async list() {
+  async list(ownerId: string) {
     const rows = await this.prisma.current().board.findMany({
+      where: { ownerId },
       include: withColumns,
       orderBy: { createdAt: 'asc' },
     });
     return rows.map((row) => Board.restore(row));
   }
 
-  async findById(id: string) {
-    const row = await this.prisma.current().board.findUnique({ where: { id }, include: withColumns });
+  async findById(id: string, ownerId: string) {
+    const row = await this.prisma.current().board.findUnique({
+      where: { id, ownerId },
+      include: withColumns,
+    });
     return row && Board.restore(row);
   }
 
-  async findByColumnId(columnId: string) {
+  async findByColumnId(columnId: string, ownerId: string) {
     const row = await this.prisma.current().board.findFirst({
-      where: { columns: { some: { id: columnId } } },
+      where: { ownerId, columns: { some: { id: columnId } } },
       include: withColumns,
     });
     return row && Board.restore(row);
   }
 
   async save(board: Board) {
-    const { id, name, createdAt } = board;
+    const { id, ownerId, name, createdAt } = board;
     const columns = board.columns.map((column, position) => ({
       ...column,
       position,
@@ -44,11 +48,14 @@ export class PrismaBoardRepository extends BoardRepository {
       const client = this.prisma.current();
       await client.board.upsert({
         where: { id },
-        create: { id, name, createdAt },
+        create: { id, ownerId, name, createdAt },
         update: { name },
       });
       await client.column.deleteMany({
-        where: { boardId: id, id: { notIn: columns.map((column) => column.id) } },
+        where: {
+          boardId: id,
+          id: { notIn: columns.map((column) => column.id) },
+        },
       });
       for (const column of columns) {
         await client.column.upsert({

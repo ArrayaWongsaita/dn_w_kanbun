@@ -5,8 +5,8 @@ import { BoardRepository } from '../domain/board.repository.js';
 export class DeleteColumn {
   constructor(private readonly boards: BoardRepository) {}
 
-  async execute({ columnId }: { columnId: string }): Promise<void> {
-    const board = await this.boards.getByColumnId(columnId);
+  async execute({ ownerId, columnId }: { ownerId: string; columnId: string }): Promise<void> {
+    const board = await this.boards.getByColumnId(columnId, ownerId);
     board.removeColumn(columnId);
     await this.boards.save(board);
   }

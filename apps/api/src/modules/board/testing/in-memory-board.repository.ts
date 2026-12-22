@@ -4,17 +4,19 @@ import { BoardRepository } from '../domain/board.repository.js';
 export class InMemoryBoardRepository extends BoardRepository {
   private readonly states = new Map<string, BoardState>();
 
-  async list() {
-    return [...this.states.values()].map((state) => Board.restore(state));
+  async list(ownerId: string) {
+    return [...this.states.values()]
+      .filter((state) => state.ownerId === ownerId)
+      .map((state) => Board.restore(state));
   }
 
-  async findById(id: string) {
+  async findById(id: string, ownerId: string) {
     const state = this.states.get(id);
-    return state ? Board.restore(state) : null;
+    return state?.ownerId === ownerId ? Board.restore(state) : null;
   }
 
-  async findByColumnId(columnId: string) {
-    const boards = await this.list();
+  async findByColumnId(columnId: string, ownerId: string) {
+    const boards = await this.list(ownerId);
     return boards.find((board) => board.hasColumn(columnId)) ?? null;
   }
 

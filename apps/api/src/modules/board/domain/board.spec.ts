@@ -1,27 +1,23 @@
 import { Board } from './board.js';
-import {
-  BlankNameError,
-  ColumnNotFoundError,
-  InvalidCardLimitError,
-} from './board.errors.js';
+import { BlankNameError, ColumnNotFoundError, InvalidCardLimitError } from './board.errors.js';
 
 const columnNames = (board: Board) => board.columns.map(({ name }) => name);
 
 function boardWithColumns(...names: string[]) {
-  const board = Board.create('Work');
+  const board = Board.create('Work', 'somchai');
   const columns = names.map((name) => board.addColumn(name));
   return { board, columns };
 }
 
 describe('Board', () => {
   it('trims its name', () => {
-    expect(Board.create('  Work ').name).toBe('Work');
+    expect(Board.create('  Work ', 'somchai').name).toBe('Work');
   });
 
   it('rejects a blank name', () => {
     const { board, columns } = boardWithColumns('Todo');
 
-    expect(() => Board.create('  ')).toThrow(BlankNameError);
+    expect(() => Board.create('  ', 'somchai')).toThrow(BlankNameError);
     expect(() => board.rename('')).toThrow(BlankNameError);
     expect(() => board.addColumn(' ')).toThrow(BlankNameError);
     expect(() => board.renameColumn(columns[0].id, ' ')).toThrow(BlankNameError);

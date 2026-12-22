@@ -10,8 +10,8 @@ export class ListCards {
     private readonly cards: CardRepository,
   ) {}
 
-  async execute({ boardId }: { boardId: string }): Promise<Card[]> {
-    await this.boardColumns.ensureBoardExists(boardId);
+  async execute({ ownerId, boardId }: { ownerId: string; boardId: string }): Promise<Card[]> {
+    await this.boardColumns.ensureBoardExists(boardId, ownerId);
     return this.cards.listByBoard(boardId);
   }
 }

@@ -10,6 +10,7 @@ export type Column = {
 
 export type BoardState = {
   readonly id: string;
+  readonly ownerId: string;
   readonly name: string;
   readonly createdAt: Date;
   readonly columns: readonly Column[];
@@ -18,17 +19,18 @@ export type BoardState = {
 export class Board {
   private constructor(
     readonly id: string,
+    readonly ownerId: string,
     readonly createdAt: Date,
     private currentName: string,
     private orderedColumns: Column[],
   ) {}
 
-  static create(name: string): Board {
-    return new Board(crypto.randomUUID(), new Date(), validName(name), []);
+  static create(name: string, ownerId: string): Board {
+    return new Board(crypto.randomUUID(), ownerId, new Date(), validName(name), []);
   }
 
-  static restore({ id, createdAt, name, columns }: BoardState): Board {
-    return new Board(id, createdAt, name, [...columns]);
+  static restore({ id, ownerId, createdAt, name, columns }: BoardState): Board {
+    return new Board(id, ownerId, createdAt, name, [...columns]);
   }
 
   get name(): string {
@@ -85,13 +87,16 @@ export class Board {
   }
 
   toState(): BoardState {
-    const { id, name, createdAt, columns } = this;
-    return { id, name, createdAt, columns };
+    const { id, ownerId, name, createdAt, columns } = this;
+    return { id, ownerId, name, createdAt, columns };
   }
 
   private changeColumn(id: string, change: Partial<Column>): void {
     const position = this.positionOf(id);
-    this.orderedColumns[position] = { ...this.orderedColumns[position], ...change };
+    this.orderedColumns[position] = {
+      ...this.orderedColumns[position],
+      ...change,
+    };
   }
 }
 
