@@ -1,12 +1,22 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "./client";
 
 export function QueryProvider({ children }: { children: ReactNode }) {
   const [client] = useState(createQueryClient);
+  useEffect(reloadWhenRestored, []);
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+/** Back can restore a frozen page, showing the boards of whoever was logged in then. */
+function reloadWhenRestored() {
+  const reload = ({ persisted }: PageTransitionEvent) => {
+    if (persisted) location.reload();
+  };
+  window.addEventListener("pageshow", reload);
+  return () => window.removeEventListener("pageshow", reload);
 }
 
 function createQueryClient() {

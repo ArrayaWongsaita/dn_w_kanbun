@@ -24,7 +24,7 @@ Open <http://localhost:3000> and create an account with `INVITE_CODE` from
 | Command | What it does |
 |---|---|
 | `pnpm check` | Lint, type-check, unit tests, API tests and build |
-| `pnpm --filter api reset-password <username>` | Prints a temporary password for a user |
+| `pnpm --filter api reset-password <username>` | Gives a user a new random password and prints it |
 | `pnpm test:browser` | Browser tests; first run `pnpm --filter web exec playwright install chromium` |
 
 Tests use their own database, `kanbun_test`.

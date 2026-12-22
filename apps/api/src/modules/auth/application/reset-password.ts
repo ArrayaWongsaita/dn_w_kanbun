@@ -18,12 +18,12 @@ export class ResetPassword {
 
   async execute({ username }: { username: string }): Promise<string> {
     const user = await this.users.getByUsername(normalUsername(username));
-    const temporaryPassword = randomBytes(12).toString('base64url');
+    const newPassword = randomBytes(12).toString('base64url');
 
-    user.changePassword(await this.hasher.hash(temporaryPassword));
+    user.changePassword(await this.hasher.hash(newPassword));
     await this.users.save(user);
     await this.sessions.deleteAll(user.id);
     await this.attempts.clear(loginAttempts(user.username));
-    return temporaryPassword;
+    return newPassword;
   }
 }

@@ -6,8 +6,8 @@ import { DomainError } from './shared/domain/domain-error.js';
 async function resetPassword(username: string) {
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] });
   try {
-    const temporaryPassword = await app.get(ResetPassword).execute({ username });
-    console.log(`Temporary password for ${username}: ${temporaryPassword}`);
+    const newPassword = await app.get(ResetPassword).execute({ username });
+    console.log(`New password for ${username}: ${newPassword}`);
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
     console.error(error.message);

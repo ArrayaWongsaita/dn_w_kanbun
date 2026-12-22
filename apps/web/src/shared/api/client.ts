@@ -71,7 +71,8 @@ async function readError(response: Response): Promise<ApiErrorBody> {
 }
 
 function goToLogin(): void {
+  // The browser may keep this page for the Back button, when someone else may be logged in.
+  document.documentElement.hidden = true;
   // A full page load also drops every cached board.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  location.assign("/login");
+  location.replace("/login");
 }

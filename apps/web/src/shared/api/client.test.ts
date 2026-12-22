@@ -13,9 +13,9 @@ const renameNote = defineRoute({
 const deleteNote = defineRoute({ method: "DELETE", path: "/note", response: z.void() });
 
 function visit(pathname: string) {
-  const assign = vi.fn();
-  vi.stubGlobal("location", { pathname, assign });
-  return assign;
+  const replace = vi.fn();
+  vi.stubGlobal("location", { pathname, replace });
+  return replace;
 }
 
 describe("api", () => {
@@ -65,20 +65,22 @@ describe("api", () => {
   });
 
   it("goes to login when the session has expired", async () => {
-    const assign = visit("/boards/1");
+    const replace = visit("/boards/1");
     fakeApi({ "DELETE /api/note": { status: 401, body: { code: "UNAUTHORIZED", message: "Log in" } } });
 
     await expect(api(deleteNote, {})).rejects.toMatchObject({ status: 401 });
 
-    expect(assign).toHaveBeenCalledWith("/login");
+    expect(replace).toHaveBeenCalledWith("/login");
+    expect(document.documentElement.hidden).toBe(true);
+    document.documentElement.hidden = false;
   });
 
   it("stays on the page when the login details are wrong", async () => {
-    const assign = visit("/register");
+    const replace = visit("/register");
     fakeApi({ "DELETE /api/note": { status: 401, body: { code: "WRONG_CREDENTIALS", message: "Wrong" } } });
 
     await expect(api(deleteNote, {})).rejects.toMatchObject({ code: "WRONG_CREDENTIALS" });
 
-    expect(assign).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 });

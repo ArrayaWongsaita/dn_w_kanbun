@@ -103,7 +103,8 @@ The web client redirects to `/login` on 401 only for requests other than login a
 ## Password reset
 
 `pnpm --filter api reset-password <username>` runs on the owner's machine against `DATABASE_URL`.
-It prints a random temporary password, ends that user's sessions and clears their lock. **[call]**
+It prints a new random password, ends that user's sessions and clears their lock. Users cannot
+change a password themselves yet, so the printed one stays valid until the next reset. **[call]**
 
 ## Deployment
 
