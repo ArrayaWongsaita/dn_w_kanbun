@@ -1,6 +1,6 @@
 # Kanbun design
 
-Status: awaiting approval. Items marked **[call]** were chosen by Claude and are open to change.
+Status: approved. Items marked **[call]** were chosen by Claude and are open to change.
 
 ## Intent
 
@@ -171,7 +171,8 @@ rate limit in v1, so the password must be long and random **[call]**.
 | Environment | `API_URL` | `DATABASE_URL` (pooled), `DIRECT_URL`, `APP_PASSWORD`, `SESSION_SECRET` |
 
 - Builds include `packages/contracts`; the API build also runs `prisma generate`.
-- Migrations run by hand with `prisma migrate deploy` before deploying the API **[call]**.
+- The API build command runs `prisma migrate deploy` after a successful build and before the new
+  version goes live. A failed migration stops the deployment.
 - API changes stay backward compatible for one release, since the projects deploy separately.
 - Preview uses a separate database from production.
 - The function region is set close to the database.
