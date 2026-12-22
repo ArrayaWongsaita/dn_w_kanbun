@@ -12,10 +12,10 @@ describe('overlapping changes', () => {
   beforeAll(async () => {
     app = await startApp();
     await app.listen(0);
-    client = await signIn(app);
   });
   beforeEach(async () => {
     await emptyDatabase(app);
+    client = await signIn(app);
     boardId = (await client.post('/api/boards').send({ name: 'Work' })).body.id;
   });
   afterAll(() => app.close());

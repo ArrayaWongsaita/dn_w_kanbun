@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { CookieOptions, Request, Response } from 'express';
 import { Env } from '../../../shared/config/env.js';
-import { sessionLifetime } from '../application/sessions.js';
+import { sessionLifetime } from '../application/session-keeper.js';
 
 const cookieName = 'kanbun_session';
 

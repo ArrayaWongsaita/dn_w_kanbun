@@ -38,10 +38,10 @@ describe('cards', () => {
 
   beforeAll(async () => {
     app = await startApp();
-    client = await signIn(app);
   });
   beforeEach(async () => {
     await emptyDatabase(app);
+    client = await signIn(app);
     boardId = (await http().post('/api/boards').send({ name: 'Work' })).body.id;
     todo = await addColumn('Todo');
     done = await addColumn('Done', 1);

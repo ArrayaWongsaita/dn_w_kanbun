@@ -1,29 +1,45 @@
-import { login, logout, type RouteInput } from '@kanbun/contracts';
-import { Controller, Res } from '@nestjs/common';
-import type { Response } from 'express';
+import { currentUser, login, logout, type RouteInput } from '@kanbun/contracts';
+import { Controller, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { CurrentUser, type SignedInUser } from '../../../shared/http/current-user.decorator.js';
 import { Endpoint } from '../../../shared/http/endpoint.decorator.js';
-import { Sessions } from '../application/sessions.js';
+import { LogIn } from '../application/log-in.js';
+import { SessionKeeper } from '../application/session-keeper.js';
 import { Public } from './public.decorator.js';
 import { SessionCookie } from './session.cookie.js';
 
-@Public()
 @Controller()
 export class SessionController {
   constructor(
-    private readonly sessions: Sessions,
+    private readonly logIn: LogIn,
+    private readonly sessions: SessionKeeper,
     private readonly cookie: SessionCookie,
   ) {}
 
+  @Public()
   @Endpoint(login)
-  async logIn(
+  async open(
     { body }: RouteInput<typeof login>,
     @Res({ passthrough: true }) response: Response,
   ) {
-    this.cookie.give(response, this.sessions.open(body.password));
+    const { user, token } = await this.logIn.execute(body);
+    this.cookie.give(response, token);
+    return user;
   }
 
+  @Endpoint(currentUser)
+  async read(_input: RouteInput<typeof currentUser>, @CurrentUser() user: SignedInUser) {
+    return user;
+  }
+
+  @Public()
   @Endpoint(logout)
-  async logOut(_input: RouteInput<typeof logout>, @Res({ passthrough: true }) response: Response) {
+  async close(
+    _input: RouteInput<typeof logout>,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    await this.sessions.close(this.cookie.readFrom(request));
     this.cookie.clear(response);
   }
 }

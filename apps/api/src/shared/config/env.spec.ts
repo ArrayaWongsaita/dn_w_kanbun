@@ -2,23 +2,21 @@ import { readEnv } from './env.js';
 
 const valid = {
   DATABASE_URL: 'postgresql://localhost/kanbun',
-  APP_PASSWORD: 'x'.repeat(16),
-  SESSION_SECRET: 'x'.repeat(32),
+  INVITE_CODE: 'x'.repeat(16),
 };
 
 describe('readEnv', () => {
   it('reads a valid environment', () => {
     expect(readEnv(valid)).toMatchObject({
       databaseUrl: valid.DATABASE_URL,
-      appPassword: valid.APP_PASSWORD,
-      sessionSecret: valid.SESSION_SECRET,
+      inviteCode: valid.INVITE_CODE,
     });
   });
 
   it('names every invalid variable without printing its value', () => {
-    const read = () => readEnv({ ...valid, APP_PASSWORD: 'short', SESSION_SECRET: undefined });
+    const read = () => readEnv({ ...valid, INVITE_CODE: 'short', DATABASE_URL: undefined });
 
-    expect(read).toThrow(/APP_PASSWORD.*SESSION_SECRET/s);
+    expect(read).toThrow(/DATABASE_URL.*INVITE_CODE/s);
     expect(read).not.toThrow(/short/);
   });
 

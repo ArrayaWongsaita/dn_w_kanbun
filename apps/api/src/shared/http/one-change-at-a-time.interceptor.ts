@@ -7,15 +7,16 @@ import {
 import type { Request } from 'express';
 import { from, lastValueFrom } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { signedInUserOf } from './current-user.decorator.js';
 
-/** Keeps overlapping requests from overwriting each other. Reads do not wait. */
+/** Keeps one person's overlapping requests from overwriting each other. Reads do not wait. */
 @Injectable()
 export class OneChangeAtATime implements NestInterceptor {
   constructor(private readonly prisma: PrismaService) {}
 
   intercept(context: ExecutionContext, next: CallHandler) {
-    const { method } = context.switchToHttp().getRequest<Request>();
-    if (method === 'GET') return next.handle();
-    return from(this.prisma.changeAlone(() => lastValueFrom(next.handle())));
+    const request = context.switchToHttp().getRequest<Request>();
+    if (request.method === 'GET') return next.handle();
+    return from(this.prisma.changeAlone(signedInUserOf(request).id, () => lastValueFrom(next.handle())));
   }
 }

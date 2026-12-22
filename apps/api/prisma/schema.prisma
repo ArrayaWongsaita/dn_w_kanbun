@@ -12,6 +12,29 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id           String    @id @db.Uuid
+  username     String    @unique
+  passwordHash String
+  createdAt    DateTime
+  sessions     Session[]
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model LoginAttempts {
+  key         String    @id
+  failures    Int
+  lockedUntil DateTime?
+}
+
 model Board {
   id        String   @id @db.Uuid
   name      String

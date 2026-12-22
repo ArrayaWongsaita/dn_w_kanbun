@@ -11,9 +11,11 @@ describe('boards', () => {
 
   beforeAll(async () => {
     app = await startApp();
+  });
+  beforeEach(async () => {
+    await emptyDatabase(app);
     client = await signIn(app);
   });
-  beforeEach(() => emptyDatabase(app));
   afterAll(() => app.close());
 
   const http = () => client;

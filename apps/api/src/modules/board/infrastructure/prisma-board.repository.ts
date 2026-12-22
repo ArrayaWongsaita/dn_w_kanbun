@@ -40,7 +40,7 @@ export class PrismaBoardRepository extends BoardRepository {
       boardId: id,
     }));
 
-    await this.prisma.changeAlone(async () => {
+    await this.prisma.together(async () => {
       const client = this.prisma.current();
       await client.board.upsert({
         where: { id },

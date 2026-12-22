@@ -2,5 +2,8 @@ import type { INestApplication } from '@nestjs/common';
 import { PrismaService } from '../src/shared/prisma/prisma.service.js';
 
 export async function emptyDatabase(app: INestApplication) {
-  await app.get(PrismaService).board.deleteMany();
+  const prisma = app.get(PrismaService);
+  await prisma.board.deleteMany();
+  await prisma.user.deleteMany();
+  await prisma.loginAttempts.deleteMany();
 }

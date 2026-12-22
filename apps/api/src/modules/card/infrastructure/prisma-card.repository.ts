@@ -32,7 +32,7 @@ export class PrismaCardRepository extends CardRepository {
   }
 
   async save(...columns: ColumnCards[]) {
-    await this.prisma.changeAlone(async () => {
+    await this.prisma.together(async () => {
       for (const card of columns.flatMap(({ cards }) => cards)) {
         const row = card.toState();
         await this.prisma.current().card.upsert({
@@ -45,7 +45,7 @@ export class PrismaCardRepository extends CardRepository {
   }
 
   async delete(cardId: string, remaining: ColumnCards) {
-    await this.prisma.changeAlone(async () => {
+    await this.prisma.together(async () => {
       await this.prisma.current().card.delete({ where: { id: cardId } });
       await this.save(remaining);
     });

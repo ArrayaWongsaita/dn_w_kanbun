@@ -4,7 +4,6 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, type Prisma } from '../../generated/prisma/client.js';
 import { Env } from '../config/env.js';
 
-const changeLock = 1;
 const patience = { maxWait: 10_000, timeout: 10_000 };
 
 @Injectable()
@@ -20,18 +19,21 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     return this.openChange.getStore() ?? this;
   }
 
-  /**
-   * Runs a change in one transaction while every other change waits. A use case
-   * loads, decides and saves, so overlapping ones would overwrite each other.
-   * One lock for everything is enough for one user, and it cannot deadlock.
-   */
-  async changeAlone<T>(change: () => Promise<T>): Promise<T> {
+  /** Runs a change in the open transaction, or in a new one. */
+  async together<T>(change: () => Promise<T>): Promise<T> {
     if (this.openChange.getStore()) return change();
+    return this.$transaction((transaction) => this.openChange.run(transaction, change), patience);
+  }
 
-    return this.$transaction(async (transaction) => {
-      await transaction.$executeRaw`SELECT pg_advisory_xact_lock(${changeLock})`;
-      return this.openChange.run(transaction, change);
-    }, patience);
+  /**
+   * Runs a change while others in the same queue wait. A use case loads, decides
+   * and saves, so overlapping ones would overwrite each other.
+   */
+  async changeAlone<T>(queue: string, change: () => Promise<T>): Promise<T> {
+    return this.together(async () => {
+      await this.current().$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${queue}, 0))`;
+      return change();
+    });
   }
 
   async onModuleDestroy() {

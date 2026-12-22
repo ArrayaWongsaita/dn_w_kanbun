@@ -1,82 +1,134 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { PrismaService } from '../src/shared/prisma/prisma.service.js';
+import { emptyDatabase } from './empty-database.js';
 import { startApp } from './start-app.js';
-import { testPassword } from './test-environment.js';
+import { testInviteCode, testPassword } from './test-environment.js';
 
 const thirtyDays = 30 * 24 * 60 * 60 * 1000;
 
-describe('session', () => {
+describe('accounts', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
     app = await startApp();
+    await app.listen(0);
   });
+  beforeEach(() => emptyDatabase(app));
   afterEach(() => {
     vi.useRealTimers();
   });
   afterAll(() => app.close());
 
   const http = () => request(app.getHttpServer());
-
-  async function logIn(): Promise<{ header: string; cookie: string }> {
-    const response = await http()
-      .post('/api/session')
-      .send({ password: testPassword })
-      .expect(204);
-    const header = response.get('Set-Cookie')![0];
-    return { header, cookie: header.split(';')[0] };
-  }
-
+  const register = (changes = {}) =>
+    http()
+      .post('/api/users')
+      .send({ username: 'somchai', password: testPassword, inviteCode: testInviteCode, ...changes });
+  const logIn = (password = testPassword) =>
+    http().post('/api/session').send({ username: 'somchai', password });
   const readBoardsWith = (cookie: string) => http().get('/api/boards').set('Cookie', cookie);
 
-  it('refuses requests without a session', async () => {
-    const response = await http().get('/api/boards');
+  function cookieFrom(response: request.Response): string {
+    return response.get('Set-Cookie')![0].split(';')[0];
+  }
 
-    expect(response.status).toBe(401);
-    expect(response.body.code).toBe('UNAUTHORIZED');
+  it('refuses requests without a session', async () => {
+    const boards = await http().get('/api/boards');
+
+    expect(boards.status).toBe(401);
+    expect(boards.body.code).toBe('UNAUTHORIZED');
+    await http().get('/api/session').expect(401);
   });
 
-  it('accepts the right password and sets an HttpOnly cookie', async () => {
-    const { header, cookie } = await logIn();
+  it('registers, signs in and says who is signed in', async () => {
+    const response = await register({ username: 'Somchai' }).expect(201);
+    const header = response.get('Set-Cookie')![0];
 
+    expect(response.body).toEqual({ id: expect.any(String), username: 'somchai' });
     expect(header).toMatch(/^kanbun_session=/);
     expect(header).toContain('HttpOnly');
     expect(header).toContain('SameSite=Lax');
     expect(header).toContain('Max-Age=2592000');
-    await readBoardsWith(cookie).expect(200);
+    await http().get('/api/session').set('Cookie', cookieFrom(response)).expect(200, response.body);
   });
 
-  it('answers 401 for a wrong password', async () => {
-    const response = await http().post('/api/session').send({ password: 'wrong' });
+  it('logs in with the same account', async () => {
+    const { body } = await register();
 
-    expect(response.status).toBe(401);
-    expect(response.body.code).toBe('WRONG_PASSWORD');
-    expect(response.get('Set-Cookie')).toBeUndefined();
+    const response = await logIn().expect(201);
+
+    expect(response.body).toEqual(body);
+    await readBoardsWith(cookieFrom(response)).expect(200);
   });
 
-  it('refuses a tampered cookie', async () => {
-    const { cookie } = await logIn();
-    const [expiry, signature] = cookie.replace('kanbun_session=', '').split('.');
-    const later = Number(expiry) + thirtyDays;
+  it('gives no session for wrong details', async () => {
+    await register();
 
-    await readBoardsWith(`kanbun_session=${later}.${signature}`).expect(401);
-    await readBoardsWith(`kanbun_session=${expiry}.`).expect(401);
+    const wrongPassword = await logIn('wrong password');
+    const wrongInvite = await register({ username: 'malee', inviteCode: 'wrong' });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(wrongPassword.body.code).toBe('WRONG_CREDENTIALS');
+    expect(wrongInvite.status).toBe(401);
+    expect(wrongInvite.body.code).toBe('WRONG_INVITE_CODE');
+    expect(wrongPassword.get('Set-Cookie')).toBeUndefined();
+    expect(wrongInvite.get('Set-Cookie')).toBeUndefined();
+  });
+
+  it('checks at most five passwords sent at once', async () => {
+    await register();
+
+    const answers = await Promise.all(Array.from({ length: 20 }, () => logIn('wrong password')));
+    const statuses = answers.map(({ status }) => status);
+
+    expect(statuses.filter((status) => status === 401)).toHaveLength(5);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(15);
+    await logIn().expect(429);
+  });
+
+  it('gives a username to only one of two people registering at once', async () => {
+    const answers = await Promise.all([register(), register()]);
+
+    expect(new Set(answers.map(({ status }) => status))).toEqual(new Set([201, 409]));
+  });
+
+  it('stores neither the password nor the token', async () => {
+    const token = cookieFrom(await register()).replace('kanbun_session=', '');
+    const prisma = app.get(PrismaService);
+
+    const stored = JSON.stringify([await prisma.user.findMany(), await prisma.session.findMany()]);
+
+    expect(stored).toContain('somchai');
+    expect(stored).not.toContain(testPassword);
+    expect(stored).not.toContain(token);
+  });
+
+  it('refuses a made-up cookie', async () => {
+    await readBoardsWith('kanbun_session=made-up').expect(401);
     await readBoardsWith('kanbun_session=%').expect(401);
   });
 
   it('refuses a session older than 30 days', async () => {
-    const { cookie } = await logIn();
+    const cookie = cookieFrom(await register());
 
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + thirtyDays + 1000 });
 
     await readBoardsWith(cookie).expect(401);
   });
 
-  it('clears the cookie on logout', async () => {
-    const response = await http().delete('/api/session').expect(204);
+  it('ends the session on logout, even for a copied cookie', async () => {
+    const cookie = cookieFrom(await register());
+
+    const response = await http().delete('/api/session').set('Cookie', cookie).expect(204);
 
     expect(response.get('Set-Cookie')![0]).toMatch(/^kanbun_session=;.*Expires=Thu, 01 Jan 1970/);
+    await readBoardsWith(cookie).expect(401);
+  });
+
+  it('logs out without a session', async () => {
+    await http().delete('/api/session').expect(204);
   });
 
   it('keeps health public', async () => {
