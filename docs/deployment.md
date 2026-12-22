@@ -73,6 +73,12 @@ Browser -> kanbun-web  /api/*  --rewrite-->  kanbun-api  -->  Neon
 
 4. เพิ่ม `API_URL` เป็นโดเมน production ของ API เช่น `https://kanbun-api.vercel.app`
    ต้องมี `https://` และไม่มี `/` หรือ `/api` ต่อท้าย
+
+   **เลือก environment เป็น Production อย่างเดียว** ถ้าใส่ใน Preview ด้วย หน้า preview จะแก้ข้อมูลจริง
+
+   เมื่อไม่มี `API_URL` ใน Preview การ build ของ preview จะล้มพร้อมข้อความ `API_URL is required`
+   ซึ่งตั้งใจให้เป็นแบบนั้น ถ้าอยากใช้ preview ให้ใส่โดเมน preview ของ `kanbun-api` แทน และต้องปิด
+   Deployment Protection ของ preview ใน `kanbun-api` ก่อน ไม่อย่างนั้นเว็บจะเรียก API ไม่ได้
 5. กด Deploy แล้วเปิด `https://<โดเมนเว็บ>/api/health` ต้องได้ `{"status":"ok"}`
 
 `API_URL` ถูกอ่านตอน build ถ้าแก้ค่าต้อง Redeploy เว็บด้วย

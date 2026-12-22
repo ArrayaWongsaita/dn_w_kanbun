@@ -1,7 +1,7 @@
 "use client";
 
 import { AddForm } from "@/shared/ui/add-form";
-import { LoadFailure } from "@/shared/ui/load-failure";
+import { LoadFailure, StaleNotice } from "@/shared/ui/load-failure";
 import { BoardRow } from "./board-row";
 import { useBoards, useCreateBoard } from "./use-boards";
 
@@ -10,12 +10,13 @@ export function BoardList() {
   const createBoard = useCreateBoard();
 
   if (boards.isPending) return <p className="text-muted-foreground">Loading boards</p>;
-  if (boards.isError) {
-    return <LoadFailure message={boards.error.message} onRetry={() => boards.refetch()} />;
+  if (boards.data === undefined) {
+    return <LoadFailure error={boards.error} onRetry={() => boards.refetch()} />;
   }
 
   return (
     <div className="grid gap-6">
+      {boards.isError && <StaleNotice />}
       {boards.data.length === 0 ? (
         <p>Name it below to create your first board.</p>
       ) : (

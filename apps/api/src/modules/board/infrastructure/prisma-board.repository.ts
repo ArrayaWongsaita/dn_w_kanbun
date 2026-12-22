@@ -12,7 +12,7 @@ export class PrismaBoardRepository extends BoardRepository {
   }
 
   async list() {
-    const rows = await this.prisma.board.findMany({
+    const rows = await this.prisma.current().board.findMany({
       include: withColumns,
       orderBy: { createdAt: 'asc' },
     });
@@ -20,12 +20,12 @@ export class PrismaBoardRepository extends BoardRepository {
   }
 
   async findById(id: string) {
-    const row = await this.prisma.board.findUnique({ where: { id }, include: withColumns });
+    const row = await this.prisma.current().board.findUnique({ where: { id }, include: withColumns });
     return row && Board.restore(row);
   }
 
   async findByColumnId(columnId: string) {
-    const row = await this.prisma.board.findFirst({
+    const row = await this.prisma.current().board.findFirst({
       where: { columns: { some: { id: columnId } } },
       include: withColumns,
     });
@@ -40,26 +40,27 @@ export class PrismaBoardRepository extends BoardRepository {
       boardId: id,
     }));
 
-    await this.prisma.$transaction([
-      this.prisma.board.upsert({
+    await this.prisma.changeAlone(async () => {
+      const client = this.prisma.current();
+      await client.board.upsert({
         where: { id },
         create: { id, name, createdAt },
         update: { name },
-      }),
-      this.prisma.column.deleteMany({
+      });
+      await client.column.deleteMany({
         where: { boardId: id, id: { notIn: columns.map((column) => column.id) } },
-      }),
-      ...columns.map((column) =>
-        this.prisma.column.upsert({
+      });
+      for (const column of columns) {
+        await client.column.upsert({
           where: { id: column.id },
           create: column,
           update: column,
-        }),
-      ),
-    ]);
+        });
+      }
+    });
   }
 
   async delete(id: string) {
-    await this.prisma.board.delete({ where: { id } });
+    await this.prisma.current().board.delete({ where: { id } });
   }
 }

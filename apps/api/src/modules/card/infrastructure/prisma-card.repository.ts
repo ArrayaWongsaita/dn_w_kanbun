@@ -11,12 +11,12 @@ export class PrismaCardRepository extends CardRepository {
   }
 
   async findById(id: string) {
-    const row = await this.prisma.card.findUnique({ where: { id } });
+    const row = await this.prisma.current().card.findUnique({ where: { id } });
     return row && Card.restore(row);
   }
 
   async listByBoard(boardId: string) {
-    const rows = await this.prisma.card.findMany({
+    const rows = await this.prisma.current().card.findMany({
       where: { column: { boardId } },
       orderBy: [{ column: { position: 'asc' } }, { position: 'asc' }],
     });
@@ -24,7 +24,7 @@ export class PrismaCardRepository extends CardRepository {
   }
 
   async listByColumn(columnId: string) {
-    const rows = await this.prisma.card.findMany({
+    const rows = await this.prisma.current().card.findMany({
       where: { columnId },
       orderBy: { position: 'asc' },
     });
@@ -32,20 +32,22 @@ export class PrismaCardRepository extends CardRepository {
   }
 
   async save(...columns: ColumnCards[]) {
-    await this.prisma.$transaction(columns.flatMap((column) => this.writesFor(column)));
+    await this.prisma.changeAlone(async () => {
+      for (const card of columns.flatMap(({ cards }) => cards)) {
+        const row = card.toState();
+        await this.prisma.current().card.upsert({
+          where: { id: row.id },
+          create: row,
+          update: row,
+        });
+      }
+    });
   }
 
   async delete(cardId: string, remaining: ColumnCards) {
-    await this.prisma.$transaction([
-      this.prisma.card.delete({ where: { id: cardId } }),
-      ...this.writesFor(remaining),
-    ]);
-  }
-
-  private writesFor({ cards }: ColumnCards) {
-    return cards.map((card) => {
-      const row = card.toState();
-      return this.prisma.card.upsert({ where: { id: row.id }, create: row, update: row });
+    await this.prisma.changeAlone(async () => {
+      await this.prisma.current().card.delete({ where: { id: cardId } });
+      await this.save(remaining);
     });
   }
 }

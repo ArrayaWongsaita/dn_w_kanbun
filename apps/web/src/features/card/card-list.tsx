@@ -5,7 +5,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { cn } from "@/lib/utils";
 import { AddForm } from "@/shared/ui/add-form";
-import { LoadFailure } from "@/shared/ui/load-failure";
+import { isGone, LoadFailure } from "@/shared/ui/load-failure";
 import { CardItem } from "./card-item";
 import { cardsIn } from "./move-card-in-list";
 import { OpenSlots } from "./open-slots";
@@ -15,8 +15,8 @@ export function CardList({ boardId, column }: { boardId: string; column: Column 
   const cards = useCards(boardId);
 
   if (cards.isPending) return <p className="text-sm text-muted-foreground">Loading cards</p>;
-  if (cards.isError) {
-    return <LoadFailure message={cards.error.message} onRetry={() => cards.refetch()} />;
+  if (cards.data === undefined || isGone(cards.error)) {
+    return <LoadFailure error={cards.error} onRetry={() => cards.refetch()} />;
   }
   return <Rack boardId={boardId} column={column} cards={cardsIn(cards.data, column.id)} />;
 }

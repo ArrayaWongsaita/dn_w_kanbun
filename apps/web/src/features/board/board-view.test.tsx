@@ -54,6 +54,21 @@ describe("BoardView", () => {
     expect(screen.getByRole("link", { name: "All boards" })).toHaveAttribute("href", "/");
   });
 
+  it("keeps showing the board when a reload fails", async () => {
+    let isDown = false;
+    fakeApi({
+      [`GET /api/boards/${boardId}`]: () => (isDown ? { status: 502 } : { body: board }),
+    });
+    const { client } = show();
+    await screen.findByRole("region", { name: "Todo" });
+
+    isDown = true;
+    await client.refetchQueries();
+
+    expect(await screen.findByText(/could not refresh/i)).toBeVisible();
+    expect(screen.getByRole("region", { name: "Todo" })).toBeVisible();
+  });
+
   it("moves a column to the left", async () => {
     const fetch = fakeApi({
       [`GET /api/boards/${boardId}`]: { body: board },

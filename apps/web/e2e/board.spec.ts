@@ -38,8 +38,11 @@ test("logs in, creates a card and moves it", async ({ page }) => {
   await card(page, "เขียนรายงาน").focus();
   await page.keyboard.press("Space");
   await expect(page.getByText("card เขียนรายงาน is over", { exact: false })).toBeAttached();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByText("card เขียนรายงาน is over column Done.")).toBeAttached();
+  // dnd-kit ignores arrow keys for a few milliseconds while it measures the board.
+  await expect(async () => {
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByText("card เขียนรายงาน is over column Done.")).toBeAttached({ timeout: 500 });
+  }).toPass();
   const saved = isSaved(page);
   await page.keyboard.press("Space");
   await saved;

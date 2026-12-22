@@ -1,12 +1,14 @@
 import { addColumn, deleteColumn, updateColumn, type RouteInput } from '@kanbun/contracts';
-import { Controller } from '@nestjs/common';
+import { Controller, UseInterceptors } from '@nestjs/common';
 import { Endpoint } from '../../../shared/http/endpoint.decorator.js';
+import { OneChangeAtATime } from '../../../shared/http/one-change-at-a-time.interceptor.js';
 import { AddColumn } from '../application/add-column.js';
 import { DeleteColumn } from '../application/delete-column.js';
 import { UpdateColumn } from '../application/update-column.js';
 import { toColumnResponse } from './board.responses.js';
 
 @Controller()
+@UseInterceptors(OneChangeAtATime)
 export class ColumnController {
   constructor(
     private readonly addColumn: AddColumn,

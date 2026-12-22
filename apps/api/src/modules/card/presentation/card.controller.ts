@@ -7,8 +7,9 @@ import {
   type Card as CardResponse,
   type RouteInput,
 } from '@kanbun/contracts';
-import { Controller } from '@nestjs/common';
+import { Controller, UseInterceptors } from '@nestjs/common';
 import { Endpoint } from '../../../shared/http/endpoint.decorator.js';
+import { OneChangeAtATime } from '../../../shared/http/one-change-at-a-time.interceptor.js';
 import { CreateCard } from '../application/create-card.js';
 import { DeleteCard } from '../application/delete-card.js';
 import { ListCards } from '../application/list-cards.js';
@@ -17,6 +18,7 @@ import { UpdateCard } from '../application/update-card.js';
 import type { Card } from '../domain/card.js';
 
 @Controller()
+@UseInterceptors(OneChangeAtATime)
 export class CardController {
   constructor(
     private readonly listCards: ListCards,

@@ -1,5 +1,6 @@
 import type { Card } from "@kanbun/contracts";
 import {
+  closestCenter,
   closestCorners,
   pointerWithin,
   type CollisionDetection,
@@ -9,14 +10,25 @@ import type { CardMove } from "./move-card-in-list";
 
 export type DragData = { card: Card } | { columnId: string; columnName: string; cardCount: number };
 
-/** Prefers a card under the pointer to the column behind it. The keyboard has no pointer. */
+/**
+ * Prefers the card under the pointer, then the nearest card in the column under
+ * it, so the gaps between cards count too. The keyboard has no pointer.
+ */
 export const cardOrColumnUnderPointer: CollisionDetection = (args) => {
   const underPointer = pointerWithin(args);
   if (underPointer.length === 0) return closestCorners(args);
+
   const cards = underPointer.filter(
     ({ data }) => data?.droppableContainer.data.current?.card !== undefined,
   );
-  return cards.length > 0 ? cards : underPointer;
+  if (cards.length > 0) return cards;
+
+  const columnId = underPointer[0].id;
+  const cardsInColumn = args.droppableContainers.filter(
+    ({ data }) => data.current?.card?.columnId === columnId,
+  );
+  if (cardsInColumn.length === 0) return underPointer;
+  return closestCenter({ ...args, droppableContainers: cardsInColumn });
 };
 
 export function findDropTarget({ active, over }: DragEndEvent): CardMove | null {

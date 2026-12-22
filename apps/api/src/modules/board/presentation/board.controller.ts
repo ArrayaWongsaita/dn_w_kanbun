@@ -6,8 +6,9 @@ import {
   renameBoard,
   type RouteInput,
 } from '@kanbun/contracts';
-import { Controller } from '@nestjs/common';
+import { Controller, UseInterceptors } from '@nestjs/common';
 import { Endpoint } from '../../../shared/http/endpoint.decorator.js';
+import { OneChangeAtATime } from '../../../shared/http/one-change-at-a-time.interceptor.js';
 import { CreateBoard } from '../application/create-board.js';
 import { DeleteBoard } from '../application/delete-board.js';
 import { GetBoard } from '../application/get-board.js';
@@ -16,6 +17,7 @@ import { RenameBoard } from '../application/rename-board.js';
 import { toBoardResponse, toBoardSummary } from './board.responses.js';
 
 @Controller()
+@UseInterceptors(OneChangeAtATime)
 export class BoardController {
   constructor(
     private readonly listBoards: ListBoards,
